@@ -94,9 +94,18 @@ body {
 }
 
 .view-chat.active {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
   height: 100dvh;
   padding-bottom: 0;
   overflow: hidden;
+  background-color: var(--oic-cream);
+  z-index: 10;
 }
 
 /* ============================================================
@@ -112,7 +121,8 @@ body {
   color: #FFFFFF;
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 30;
+  flex-shrink: 0;
   box-shadow: 0 3px 12px rgba(18, 77, 129, 0.22);
 }
 
@@ -256,6 +266,7 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .chat-disclaimer-bar strong {
@@ -275,7 +286,10 @@ body {
 
 .chat-messages {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 16px 14px;
   display: flex;
   flex-direction: column;
@@ -416,6 +430,7 @@ body {
   background: var(--oic-cream);
   border-top: 1px solid var(--border-soft);
   scrollbar-width: none;
+  flex-shrink: 0;
 }
 
 .quick-replies::-webkit-scrollbar {
@@ -455,6 +470,7 @@ body {
   padding: 10px 14px calc(10px + var(--safe-bottom));
   background: #FFFFFF;
   border-top: 1.5px solid var(--border-soft);
+  flex-shrink: 0;
 }
 
 .chat-textarea {

@@ -81,8 +81,8 @@
 
   function setAIStatus(connected, label) {
     state.aiConnected = connected;
-    aiStatusDot.classList.toggle('offline', !connected);
-    aiStatusText.textContent = label;
+    if (aiStatusDot) aiStatusDot.classList.toggle('offline', !connected);
+    if (aiStatusText) aiStatusText.textContent = label;
   }
 
   // ============================================================
