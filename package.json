@@ -1,0 +1,10 @@
+{
+  "name": "risk-ai-chatbot",
+  "version": "1.0.0",
+  "description": "Mobile-first AI Insurance & Risk Advisor Web App based on OIC Thailand guidelines",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "^2.29.1"
+  }
+}

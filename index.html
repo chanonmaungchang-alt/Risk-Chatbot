@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#164275" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>RiskAI — ผู้ช่วย AI วิเคราะห์ความเสี่ยงและประกันภัย คปภ.</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ==================== 1. CHAT VIEW (DEFAULT) ==================== -->
+    <section id="view-chat" class="view view-chat active">
+      <header class="sub-header">
+        <div class="sub-header-left">
+          <div class="mini-logo" aria-label="RiskAI">
+            <span class="word-risk">Risk</span><span class="word-ai">AI</span>
+          </div>
+          <div class="sub-title-wrap">
+            <span class="status-badge">
+              <span id="ai-status-dot" class="status-dot offline"></span>
+              <span id="ai-status-text">กำลังตรวจสอบการเชื่อมต่อ...</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="header-pill-btn" data-nav="risk">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+            <span>เช็คความเสี่ยง</span>
+          </button>
+          <button type="button" id="btn-clear-chat" class="icon-btn" title="เริ่มแชทใหม่" aria-label="เริ่มแชทใหม่">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="chat-disclaimer-bar" class="chat-disclaimer-bar">
+        <span>
+          <strong>PDPA &amp; คปภ.:</strong> ข้อมูลเพื่อการศึกษาเบื้องต้น ไม่ใช่การเสนอขายหรือรับรองการเคลม กรุณาไม่พิมพ์เลขบัตรประชาชนหรือข้อมูลส่วนตัวอ่อนไหว (สายด่วน คปภ. 1186)
+        </span>
+        <button type="button" id="btn-close-disclaimer" aria-label="ปิดแถบแจ้งเตือน">&times;</button>
+      </div>
+
+      <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+      <div class="quick-replies" id="quick-replies">
+        <button type="button" class="quick-chip" data-prompt="ช่วยประเมินความเสี่ยงและแนะนำประเภทประกันที่เหมาะกับฉันหน่อย">ประเมินความเสี่ยงให้หน่อย</button>
+        <button type="button" class="quick-chip" data-prompt="Co-payment ตามเกณฑ์ คปภ. คืออะไร และมีเงื่อนไขอย่างไร?">Co-payment คืออะไร?</button>
+        <button type="button" class="quick-chip" data-prompt="ระยะเวลารอคอย (Waiting Period) 30 วัน กับ 120 วัน ต่างกันอย่างไร?">ระยะเวลารอคอย 30/120 วัน</button>
+        <button type="button" class="quick-chip" data-prompt="โรคที่เป็นมาก่อนการทำประกัน (Pre-existing Condition) เคลมได้ไหม?">โรคที่เป็นมาก่อนเคลมได้ไหม?</button>
+        <button type="button" class="quick-chip" data-prompt="ประกันสุขภาพมีบริษัทประกันไหนในไทยที่ได้รับอนุญาตจาก คปภ. บ้าง ขอครบทุกบริษัท">ประกันสุขภาพมีบริษัทไหนบ้าง?</button>
+        <button type="button" class="quick-chip" data-prompt="ประกันรถยนต์ ชั้น 1 กับ 2+ ต่างกันยังไง และมีบริษัทประกันวินาศภัยไหนบ้างที่ทำได้">ประกันรถยนต์ ชั้น 1 vs 2+</button>
+        <button type="button" class="quick-chip" data-prompt="เจ้าของกิจการ SME ควรทำประกันอะไรบ้าง และมีบริษัทไหนบ้างที่รับประกัน">ประกันสำหรับ SME</button>
+      </div>
+
+      <form id="chat-form" class="chat-input-bar">
+        <textarea
+          id="chat-input"
+          class="chat-textarea"
+          rows="1"
+          placeholder="พิมพ์คำถามเรื่องประกันหรือความเสี่ยง..."
+          autocomplete="off"
+        ></textarea>
+        <button type="submit" id="chat-send-btn" class="send-btn" aria-label="ส่งข้อความ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </form>
+    </section>
+
+    <!-- ==================== 2. RISK ASSESSMENT VIEW ==================== -->
+    <section id="view-risk" class="view">
+      <header class="sub-header">
+        <div class="sub-header-left">
+          <button type="button" class="icon-btn" data-nav="chat" aria-label="กลับหน้าแชท">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+          </button>
+          <div class="sub-title-wrap">
+            <span class="sub-title">เช็คความเสี่ยง &amp; Protection Gap</span>
+            <span class="status-badge">ไม่เก็บข้อมูลส่วนตัว (PDPA Safe)</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-body">
+        <div class="progress-wrap">
+          <div id="quiz-progress-fill" class="progress-fill" style="width: 16.6%;"></div>
+        </div>
+
+        <div id="quiz-container" class="quiz-card"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="data/oic-knowledge-client.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
