@@ -3,7 +3,11 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 
-const MODEL = 'gemini-3.8-flash';
+const MODELS = [
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+];
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -184,14 +188,36 @@ export default async function handler(req, res) {
     const systemInstruction = buildSystemInstruction(ragContext);
     const ai = new GoogleGenAI({ apiKey });
 
-    // Stream response via Gemini Interactions API
-    const stream = await ai.interactions.create({
-      model: MODEL,
-      input: conversationInput,
-      system_instruction: systemInstruction,
-      stream: true,
-      store: false,
-    });
+    // Try models in priority order with automatic fallback on 503/429 high demand
+    let stream = null;
+    let activeModel = MODELS[0];
+    let lastErr = null;
+
+    for (const candidateModel of MODELS) {
+      try {
+        activeModel = candidateModel;
+        stream = await ai.interactions.create({
+          model: candidateModel,
+          input: conversationInput,
+          system_instruction: systemInstruction,
+          stream: true,
+          store: false,
+        });
+        break;
+      } catch (err) {
+        lastErr = err;
+        const msg = String(err?.message || err || '');
+        const isTransient = /503|429|high demand|overloaded|unavailable|resource exhausted/i.test(msg);
+        if (!isTransient) {
+          throw err;
+        }
+        console.warn(`Model ${candidateModel} busy (${msg}), falling back...`);
+      }
+    }
+
+    if (!stream) {
+      throw lastErr || new Error('All Gemini models are currently busy');
+    }
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -213,7 +239,7 @@ export default async function handler(req, res) {
     // Fallback to non-streaming if stream produced 0 text chunks
     if (emitted === 0) {
       const interaction = await ai.interactions.create({
-        model: MODEL,
+        model: activeModel,
         input: conversationInput,
         system_instruction: systemInstruction,
         store: false,
