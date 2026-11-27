@@ -1,15 +1,15 @@
 {
-  "name": "RiskAI — ผู้ช่วย AI ประกันภัย คปภ.",
-  "short_name": "RiskAI",
+  "name": "ลองไซซ์ดิ · RiskAI แชทบอทประกันภัย คปภ.",
+  "short_name": "ลองไซซ์ดิ",
   "description": "AI Chatbot วิเคราะห์ความเสี่ยงและให้ความรู้ด้านประกันภัยตามเกณฑ์ คปภ. พร้อมแนะนำบริษัทประกันภัยที่เกี่ยวข้องครบทุกแห่ง",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAF5ED",
-  "theme_color": "#164275",
+  "background_color": "#FFFDE6",
+  "theme_color": "#124D81",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23164275'/%3E%3Crect x='14' y='14' width='164' height='164' rx='30' fill='none' stroke='%23F2D28B' stroke-width='8'/%3E%3Ctext x='96' y='118' font-family='sans-serif' font-weight='900' font-size='64' text-anchor='middle' fill='%23F2D28B'%3ER%3C/text%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23124D81'/%3E%3Crect x='36' y='52' width='120' height='96' rx='36' fill='%23EF8160'/%3E%3Crect x='54' y='70' width='84' height='60' rx='22' fill='%23124D81'/%3E%3Ccircle cx='80' cy='96' r='9' fill='%23FFFDE6'/%3E%3Ccircle cx='112' cy='96' r='9' fill='%23FFFDE6'/%3E%3C/svg%3E",
       "sizes": "192x192",
       "type": "image/svg+xml"
     }

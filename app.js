@@ -169,7 +169,7 @@
     if (role !== 'user') {
       const avatar = document.createElement('div');
       avatar.className = 'msg-avatar';
-      avatar.textContent = 'AI';
+      avatar.innerHTML = `<svg viewBox="0 0 48 48" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="24" y1="11" x2="24" y2="5" stroke="#124D81" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="4.5" r="2.6" fill="#EF8160" stroke="#124D81" stroke-width="1.3"/><rect x="4" y="20" width="4" height="8" rx="2" fill="#EF8160"/><rect x="40" y="20" width="4" height="8" rx="2" fill="#EF8160"/><rect x="8" y="11" width="32" height="26" rx="11" fill="#EF8160"/><rect x="12.5" y="15.5" width="23" height="17" rx="7" fill="#124D81"/><circle cx="19.5" cy="23" r="2.4" fill="#FFFDE6"/><circle cx="28.5" cy="23" r="2.4" fill="#FFFDE6"/><path d="M20.5 28C22 29.6 26 29.6 27.5 28" stroke="#FFFDE6" stroke-width="2" stroke-linecap="round"/></svg>`;
       row.appendChild(avatar);
     }
 
@@ -296,7 +296,14 @@
       });
 
       if (!response.ok || !response.body) {
-        throw new Error(`HTTP ${response.status}`);
+        let serverMsg = `HTTP ${response.status}`;
+        try {
+          const errJson = await response.json();
+          if (errJson?.message) serverMsg = errJson.message;
+        } catch {
+          // ignore
+        }
+        throw new Error(serverMsg);
       }
 
       const reader = response.body.getReader();
@@ -333,15 +340,15 @@
       }
 
       if (!fullText) {
-        fullText = buildOfflineResponse(trimmed);
+        fullText = 'ขออภัยครับ ระบบไม่ได้รับข้อความตอบกลับจาก Gemini AI กรุณาลองส่งใหม่อีกครั้งครับ';
         botBubble.innerHTML = renderMarkdown(fullText);
       }
       state.messages.push({ role: 'assistant', content: fullText });
     } catch (err) {
       console.error('Chat error:', err);
-      const fallback = buildOfflineResponse(trimmed);
-      botBubble.innerHTML = renderMarkdown(fallback);
-      state.messages.push({ role: 'assistant', content: fallback });
+      const errReply = `**ไม่สามารถเชื่อมต่อ Gemini AI ได้ในขณะนี้**\n\nรายละเอียด: \`${err.message}\`\n\nกรุณาตรวจสอบว่า \`GEMINI_API_KEY\` ใน Vercel ถูกต้องและยังมีโควต้าใช้งาน หรือลองส่งข้อความใหม่อีกครั้งครับ`;
+      botBubble.innerHTML = renderMarkdown(errReply);
+      state.messages.push({ role: 'assistant', content: errReply });
     } finally {
       state.isStreaming = false;
       chatSendBtn.disabled = false;
