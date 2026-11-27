@@ -1,15 +1,35 @@
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 
 const MODEL = 'gemini-3.8-flash';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 let cachedKB = null;
 function loadKnowledgeBase() {
   if (cachedKB) return cachedKB;
-  const kbPath = path.join(process.cwd(), 'data', 'oic-knowledge.json');
-  const raw = fs.readFileSync(kbPath, 'utf8');
-  cachedKB = JSON.parse(raw);
+  const candidatePaths = [
+    path.join(__dirname, '..', 'data', 'oic-knowledge.json'),
+    path.join(process.cwd(), 'data', 'oic-knowledge.json'),
+  ];
+  for (const p of candidatePaths) {
+    try {
+      if (fs.existsSync(p)) {
+        cachedKB = JSON.parse(fs.readFileSync(p, 'utf8'));
+        return cachedKB;
+      }
+    } catch {
+      // try next path
+    }
+  }
+  // Safe empty fallback so chat still works even if data file is missing
+  cachedKB = {
+    meta: { hotline: '1186', website: 'https://www.oic.or.th', disclaimer: '' },
+    knowledge_chunks: [],
+    companies: { life: [], non_life: [] },
+  };
   return cachedKB;
 }
 
@@ -45,8 +65,7 @@ function detectCategories(text) {
 function retrieveContext(kb, userText, recentHistoryText) {
   const combined = `${userText} ${recentHistoryText}`.toLowerCase();
 
-  // 1. Score OIC knowledge chunks
-  const scoredChunks = kb.knowledge_chunks
+  const scoredChunks = (kb.knowledge_chunks || [])
     .map((chunk) => {
       let score = 0;
       for (const kw of chunk.keywords) {
@@ -61,7 +80,6 @@ function retrieveContext(kb, userText, recentHistoryText) {
     .slice(0, 4)
     .map((item) => `### ${item.chunk.title}\n${item.chunk.content}`);
 
-  // 2. Detect relevant insurance categories and gather ALL matching OIC companies
   const categories = detectCategories(combined);
   const wantAllCompanies = /(ทุกบริษัท|บริษัทไหนบ้าง|รายชื่อบริษัท|แนะนำบริษัท|ประเมินความเสี่ยง|protection gap)/i.test(combined);
 
@@ -69,15 +87,15 @@ function retrieveContext(kb, userText, recentHistoryText) {
   let nonLifeList = [];
 
   if (categories.length > 0) {
-    lifeList = kb.companies.life.filter((c) =>
+    lifeList = (kb.companies?.life || []).filter((c) =>
       c.categories.some((cat) => categories.includes(cat))
     );
-    nonLifeList = kb.companies.non_life.filter((c) =>
+    nonLifeList = (kb.companies?.non_life || []).filter((c) =>
       c.categories.some((cat) => categories.includes(cat))
     );
   } else if (wantAllCompanies) {
-    lifeList = kb.companies.life;
-    nonLifeList = kb.companies.non_life;
+    lifeList = kb.companies?.life || [];
+    nonLifeList = kb.companies?.non_life || [];
   }
 
   const parts = [];
@@ -101,7 +119,7 @@ function retrieveContext(kb, userText, recentHistoryText) {
   return parts.join('\n\n');
 }
 
-function buildSystemInstruction(kb, ragContext) {
+function buildSystemInstruction(ragContext) {
   return `คุณคือ "RiskAI" ผู้ช่วย AI อัจฉริยะด้านการวิเคราะห์ความเสี่ยงและการให้ความรู้เรื่องประกันภัยในประเทศไทย อ้างอิงหลักเกณฑ์ของสำนักงาน คปภ. (OIC Thailand)
 
 ## บุคลิกและวิธีสื่อสาร
@@ -128,7 +146,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
   if (!apiKey) {
     return res.status(503).json({
       error: 'MISSING_API_KEY',
@@ -150,7 +168,6 @@ export default async function handler(req, res) {
     const recentHistoryText = messages.slice(-6).map((m) => m.content).join(' ');
     const ragContext = retrieveContext(kb, lastUserMsg, recentHistoryText);
 
-    // Format conversation history cleanly into input prompt
     const trimmedHistory = messages.slice(-10);
     let conversationInput = '';
     if (riskProfile) {
@@ -164,15 +181,10 @@ export default async function handler(req, res) {
         .join('\n\n');
     }
 
-    const systemInstruction = buildSystemInstruction(kb, ragContext);
-
+    const systemInstruction = buildSystemInstruction(ragContext);
     const ai = new GoogleGenAI({ apiKey });
 
-    // Set SSE headers for smooth mobile streaming
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-
+    // Stream response via Gemini Interactions API
     const stream = await ai.interactions.create({
       model: MODEL,
       input: conversationInput,
@@ -181,9 +193,33 @@ export default async function handler(req, res) {
       store: false,
     });
 
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+
+    let emitted = 0;
     for await (const event of stream) {
-      if (event.event_type === 'step.delta' && event.delta?.type === 'text' && event.delta.text) {
-        res.write(`data: ${JSON.stringify({ text: event.delta.text })}\n\n`);
+      const textChunk =
+        (event.event_type === 'step.delta' || event.event_type === 'content.delta') &&
+        event.delta?.type === 'text'
+          ? event.delta.text
+          : null;
+      if (textChunk) {
+        emitted += textChunk.length;
+        res.write(`data: ${JSON.stringify({ text: textChunk })}\n\n`);
+      }
+    }
+
+    // Fallback to non-streaming if stream produced 0 text chunks
+    if (emitted === 0) {
+      const interaction = await ai.interactions.create({
+        model: MODEL,
+        input: conversationInput,
+        system_instruction: systemInstruction,
+        store: false,
+      });
+      if (interaction.output_text) {
+        res.write(`data: ${JSON.stringify({ text: interaction.output_text })}\n\n`);
       }
     }
 
@@ -191,14 +227,14 @@ export default async function handler(req, res) {
     res.end();
   } catch (err) {
     console.error('RiskAI API error:', err);
+    const errMsg = String(err?.message || err || 'Unknown error');
     if (!res.headersSent) {
       return res.status(500).json({
         error: 'AI_ERROR',
-        message: 'เกิดข้อผิดพลาดในการเชื่อมต่อ AI กรุณาลองใหม่อีกครั้ง',
-        detail: process.env.NODE_ENV === 'development' ? String(err?.message || err) : undefined,
+        message: `เชื่อมต่อ Gemini AI ไม่สำเร็จ: ${errMsg}`,
       });
     }
-    res.write(`data: ${JSON.stringify({ error: 'การเชื่อมต่อขัดข้อง กรุณาลองส่งใหม่อีกครั้งครับ' })}\n\n`);
+    res.write(`data: ${JSON.stringify({ error: `เชื่อมต่อ Gemini AI ไม่สำเร็จ: ${errMsg}` })}\n\n`);
     res.write('data: [DONE]\n\n');
     res.end();
   }
