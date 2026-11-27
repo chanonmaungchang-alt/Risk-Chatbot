@@ -3,11 +3,20 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 
+// Fastest high-throughput model first to stay well within Vercel timeout
 const MODELS = [
-  'gemini-3.8-flash',
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
+  'gemini-3.8-flash',
 ];
+
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timeout after ${ms}ms`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -186,9 +195,9 @@ export default async function handler(req, res) {
     }
 
     const systemInstruction = buildSystemInstruction(ragContext);
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 12000 } });
 
-    // Try models in priority order with automatic fallback on 503/429 high demand
+    // Try fast models first with strict per-model timeout to avoid Vercel 504
     let stream = null;
     let activeModel = MODELS[0];
     let lastErr = null;
@@ -196,22 +205,26 @@ export default async function handler(req, res) {
     for (const candidateModel of MODELS) {
       try {
         activeModel = candidateModel;
-        stream = await ai.interactions.create({
-          model: candidateModel,
-          input: conversationInput,
-          system_instruction: systemInstruction,
-          stream: true,
-          store: false,
-        });
+        stream = await withTimeout(
+          ai.interactions.create({
+            model: candidateModel,
+            input: conversationInput,
+            system_instruction: systemInstruction,
+            stream: true,
+            store: false,
+          }),
+          10000,
+          candidateModel
+        );
         break;
       } catch (err) {
         lastErr = err;
         const msg = String(err?.message || err || '');
-        const isTransient = /503|429|high demand|overloaded|unavailable|resource exhausted/i.test(msg);
+        const isTransient = /503|429|timeout|high demand|overloaded|unavailable|resource exhausted/i.test(msg);
         if (!isTransient) {
           throw err;
         }
-        console.warn(`Model ${candidateModel} busy (${msg}), falling back...`);
+        console.warn(`Model ${candidateModel} busy/slow (${msg}), falling back...`);
       }
     }
 
