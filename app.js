@@ -8,22 +8,30 @@
 
 (function () {
   const OIC = window.OIC_DATA;
+  const QA_LIST = window.QA_DATA || [];
 
   const state = {
-    currentView: 'chat',
+    currentView: 'home',
     aiConnected: false,
     isStreaming: false,
     messages: [],
     riskProfile: null,
     quizStep: 0,
     quizAnswers: {},
+    qaCategory: 'ทั้งหมด',
+    qaSearch: '',
   };
 
   // DOM References
   const views = {
+    home: document.getElementById('view-home'),
     chat: document.getElementById('view-chat'),
     risk: document.getElementById('view-risk'),
   };
+  const qaSearchInput = document.getElementById('qa-search');
+  const qaFiltersEl = document.getElementById('qa-filters');
+  const qaCountEl = document.getElementById('qa-count');
+  const qaListEl = document.getElementById('qa-list');
   const chatMessagesEl = document.getElementById('chat-messages');
   const chatForm = document.getElementById('chat-form');
   const chatInput = document.getElementById('chat-input');
@@ -169,7 +177,7 @@
     if (role !== 'user') {
       const avatar = document.createElement('div');
       avatar.className = 'msg-avatar';
-      avatar.innerHTML = `<svg viewBox="0 0 48 48" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="24" y1="11" x2="24" y2="5" stroke="#124D81" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="4.5" r="2.6" fill="#EF8160" stroke="#124D81" stroke-width="1.3"/><rect x="4" y="20" width="4" height="8" rx="2" fill="#EF8160"/><rect x="40" y="20" width="4" height="8" rx="2" fill="#EF8160"/><rect x="8" y="11" width="32" height="26" rx="11" fill="#EF8160"/><rect x="12.5" y="15.5" width="23" height="17" rx="7" fill="#124D81"/><circle cx="19.5" cy="23" r="2.4" fill="#FFFDE6"/><circle cx="28.5" cy="23" r="2.4" fill="#FFFDE6"/><path d="M20.5 28C22 29.6 26 29.6 27.5 28" stroke="#FFFDE6" stroke-width="2" stroke-linecap="round"/></svg>`;
+      avatar.innerHTML = '<img src="assets/mascot.png" alt="AI" />';
       row.appendChild(avatar);
     }
 
@@ -595,8 +603,97 @@
   }
 
   // ============================================================
+  // 6. HOME Q&A RENDERING, SEARCH & FILTER
+  // ============================================================
+  function renderQA() {
+    if (!qaListEl) return;
+    const q = state.qaSearch.trim().toLowerCase();
+    const cat = state.qaCategory;
+
+    const filtered = QA_LIST.filter((item) => {
+      const matchCat = cat === 'ทั้งหมด' || item.category === cat;
+      const matchText =
+        !q ||
+        item.question.toLowerCase().includes(q) ||
+        item.answer.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q);
+      return matchCat && matchText;
+    });
+
+    if (qaCountEl) {
+      qaCountEl.textContent = `แสดง ${filtered.length} จาก ${QA_LIST.length} คำถาม`;
+    }
+
+    if (filtered.length === 0) {
+      qaListEl.innerHTML =
+        '<div class="qa-disclaimer">ไม่พบคำถามที่ตรงกับคำค้นหา ลองกดที่ไอคอนมาสคอตเพื่อถาม AI โดยตรงได้เลยครับ!</div>';
+      return;
+    }
+
+    qaListEl.innerHTML = filtered
+      .map(
+        (item) => `
+      <article class="qa-card">
+        <button type="button" class="qa-trigger" aria-expanded="false">
+          <span class="qa-badge">${escapeHtml(item.id)}</span>
+          <span class="qa-q-text">${escapeHtml(item.question)}</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </button>
+        <div class="qa-answer-wrap">
+          <p class="qa-answer-text">${escapeHtml(item.answer)}</p>
+          <button type="button" class="qa-ask-ai-btn" data-ask="${escapeHtml(item.question)}">
+            <span>ถาม AI เพิ่มเติมเรื่องนี้</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/>
+              <path d="M12 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+      </article>`
+      )
+      .join('');
+
+    qaListEl.querySelectorAll('.qa-trigger').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.qa-card');
+        const isOpen = card.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(isOpen));
+      });
+    });
+
+    qaListEl.querySelectorAll('.qa-ask-ai-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const qText = btn.dataset.ask;
+        switchView('chat');
+        sendMessage(`ขอข้อมูลเพิ่มเติมและช่วยแนะนำบริษัทประกันภัย คปภ. ที่เกี่ยวข้องกับคำถามนี้หน่อย: "${qText}"`);
+      });
+    });
+  }
+
+  if (qaSearchInput) {
+    qaSearchInput.addEventListener('input', (e) => {
+      state.qaSearch = e.target.value;
+      renderQA();
+    });
+  }
+
+  if (qaFiltersEl) {
+    qaFiltersEl.querySelectorAll('.qa-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        qaFiltersEl.querySelectorAll('.qa-pill').forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        state.qaCategory = pill.dataset.cat;
+        renderQA();
+      });
+    });
+  }
+
+  // ============================================================
   // INIT
   // ============================================================
+  renderQA();
   initChat();
   checkBackendHealth();
 })();

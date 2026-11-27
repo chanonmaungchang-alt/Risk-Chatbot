@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#124D81" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>RiskAI · ลองไซซ์ดิ — แชทบอทวิเคราะห์ความเสี่ยงและประกันภัย คปภ.</title>
+  <title>ลองไซซ์ดิ · ถาม-ตอบประกันภัย &amp; AI Chatbot คปภ.</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,38 +16,98 @@
 <body>
   <div class="app-shell">
 
-    <!-- ==================== 1. CHAT VIEW (DEFAULT) ==================== -->
-    <section id="view-chat" class="view view-chat active">
+    <!-- ==================== 1. HOME VIEW (Q&A + MASCOT ENTRY TO AI CHATBOT) ==================== -->
+    <main id="view-home" class="view view-home active">
       <header class="oic-header">
         <div class="sub-header-left">
-          <div class="mascot-badge" aria-hidden="true">
-            <svg viewBox="0 0 48 48" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <!-- Price-tag antenna -->
-              <line x1="24" y1="11" x2="24" y2="5" stroke="#FFFDE6" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="24" cy="4.5" r="2.6" fill="#EF8160" stroke="#FFFDE6" stroke-width="1.3"/>
-              <!-- Ears -->
-              <rect x="4" y="20" width="4" height="8" rx="2" fill="#EF8160"/>
-              <rect x="40" y="20" width="4" height="8" rx="2" fill="#EF8160"/>
-              <!-- Orange Robot Head -->
-              <rect x="8" y="11" width="32" height="26" rx="11" fill="#EF8160"/>
-              <!-- Navy Screen Face -->
-              <rect x="12.5" y="15.5" width="23" height="17" rx="7" fill="#124D81"/>
-              <!-- Cream Eyes -->
-              <circle cx="19.5" cy="23" r="2.4" fill="#FFFDE6"/>
-              <circle cx="28.5" cy="23" r="2.4" fill="#FFFDE6"/>
-              <!-- Cream Smile -->
-              <path d="M20.5 28C22 29.6 26 29.6 27.5 28" stroke="#FFFDE6" stroke-width="2" stroke-linecap="round"/>
-              <!-- Small Orange Body Hint -->
-              <rect x="16" y="38" width="16" height="6" rx="3" fill="#EF8160"/>
-            </svg>
-          </div>
-          <div class="sub-title-wrap">
-            <div class="brand-row">
-              <span class="brand-name">ลองไซซ์ดิ</span>
-              <span class="brand-tag">RiskAI</span>
+          <img src="assets/logo-navy.png" alt="ลองไซซ์ดิ" class="official-logo" />
+        </div>
+        <span class="oic-org-pill">จัดโดย สำนักงาน คปภ.</span>
+      </header>
+
+      <div class="home-content">
+        <section class="qa-hero">
+          <span class="hero-eyebrow">ถาม-ตอบ Q&amp;A</span>
+          <h1 class="hero-headline">
+            <span class="hl-navy">ขายดีทั้งร้าน</span>
+            <span class="hl-coral">บ้านก็แบกไหว</span>
+          </h1>
+          <p class="hero-desc">
+            รวมคำถาม-คำตอบเรื่องประกันภัยและการวางแผนความเสี่ยงสำหรับเจ้าของร้านค้า ฉบับเข้าใจง่าย
+          </p>
+
+          <!-- Clickable Official Chatbot Mascot -->
+          <button type="button" class="mascot-hero-trigger" data-nav="chat" aria-label="เปิดคุยกับ AI Chatbot ลองไซซ์ดิ">
+            <div class="mascot-hero-ring">
+              <img src="assets/mascot.png" alt="มาสคอตแชทบอท ลองไซซ์ดิ" class="mascot-hero-img" />
             </div>
-            <span class="status-badge">ผู้ช่วย AI ประกันภัย คปภ.</span>
+            <span class="mascot-cta-pill">
+              <span>กดคุยกับ AI ประกันภัย</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/>
+                <path d="M12 5l7 7-7 7"/>
+              </svg>
+            </span>
+          </button>
+        </section>
+
+        <!-- Search & Category Filters -->
+        <section class="qa-controls">
+          <div class="qa-search-wrap">
+            <svg class="qa-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input
+              type="search"
+              id="qa-search"
+              class="qa-search-input"
+              placeholder="ค้นหาคำถาม เช่น เคลม ทุนประกัน เบี้ยประกัน"
+            />
           </div>
+
+          <div class="qa-filters" id="qa-filters">
+            <button type="button" class="qa-pill active" data-cat="ทั้งหมด">ทั้งหมด</button>
+            <button type="button" class="qa-pill" data-cat="ความคุ้มครองเบื้องต้น">ความคุ้มครองเบื้องต้น</button>
+            <button type="button" class="qa-pill" data-cat="เลือกซื้อประกันภัย">เลือกซื้อประกันภัย</button>
+            <button type="button" class="qa-pill" data-cat="การเคลม">การเคลม</button>
+            <button type="button" class="qa-pill" data-cat="วางแผนความเสี่ยง">วางแผนความเสี่ยง</button>
+            <button type="button" class="qa-pill" data-cat="ข้อควรรู้">ข้อควรรู้</button>
+          </div>
+
+          <div id="qa-count" class="qa-count">แสดง 20 จาก 20 คำถาม</div>
+        </section>
+
+        <!-- 20 Q&A Accordions -->
+        <section id="qa-list" class="qa-list"></section>
+
+        <!-- Disclaimer & Footer -->
+        <div class="qa-disclaimer">
+          <strong>ข้อควรทราบ:</strong> ข้อมูลนี้เป็นข้อมูลเบื้องต้นเพื่อสร้างความเข้าใจเกี่ยวกับประกันภัยและการบริหารความเสี่ยง ไม่ใช่คำแนะนำการขายหรือคำยืนยันการจ่ายสินไหมทดแทน ตรวจสอบข้อมูลทางการได้ที่ <strong>oic.or.th</strong> หรือสายด่วน คปภ. <strong>1186</strong>
+        </div>
+
+        <footer class="qa-footer">
+          © ลองไซซ์ดิ · จัดโดย สำนักงาน คปภ.
+        </footer>
+      </div>
+
+      <!-- Floating Mascot Button (Always reachable while scrolling) -->
+      <button type="button" class="mascot-fab" data-nav="chat" aria-label="เปิดแชทบอท AI">
+        <img src="assets/mascot.png" alt="คุยกับ AI" class="mascot-fab-img" />
+        <span class="mascot-fab-badge">AI</span>
+      </button>
+    </main>
+
+    <!-- ==================== 2. CHAT VIEW ==================== -->
+    <section id="view-chat" class="view view-chat">
+      <header class="oic-header">
+        <div class="sub-header-left">
+          <button type="button" class="icon-btn" data-nav="home" aria-label="กลับหน้าหลัก Q&A">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+          </button>
+          <img src="assets/logo-navy.png" alt="ลองไซซ์ดิ" class="official-logo official-logo-sm" />
         </div>
 
         <div class="header-actions">
@@ -58,7 +118,7 @@
             </svg>
             <span>คำนวณ Gap</span>
           </button>
-          <button type="button" id="btn-clear-chat" class="icon-btn icon-btn-header" title="เริ่มแชทใหม่" aria-label="เริ่มแชทใหม่">
+          <button type="button" id="btn-clear-chat" class="icon-btn" title="เริ่มแชทใหม่" aria-label="เริ่มแชทใหม่">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
               <path d="M3 3v5h5"/>
@@ -102,11 +162,11 @@
       </form>
     </section>
 
-    <!-- ==================== 2. RISK ASSESSMENT VIEW ==================== -->
+    <!-- ==================== 3. RISK ASSESSMENT VIEW ==================== -->
     <section id="view-risk" class="view">
       <header class="oic-header">
         <div class="sub-header-left">
-          <button type="button" class="icon-btn icon-btn-header" data-nav="chat" aria-label="กลับหน้าแชท">
+          <button type="button" class="icon-btn" data-nav="chat" aria-label="กลับหน้าแชท">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
               <path d="M15 18l-6-6 6-6"/>
             </svg>
@@ -129,6 +189,7 @@
 
   </div>
 
+  <script src="data/qa-data.js"></script>
   <script src="data/oic-knowledge-client.js"></script>
   <script src="app.js"></script>
 </body>
