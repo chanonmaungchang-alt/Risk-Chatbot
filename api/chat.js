@@ -196,6 +196,44 @@ export default async function handler(req, res) {
 
     const systemInstruction = buildSystemInstruction(ragContext);
     const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 12000 } });
+    const wantStream = body.stream === true;
+
+    // Non-streaming JSON mode (100% compatible with LINE OA In-App Browser & all mobile WebViews)
+    if (!wantStream) {
+      let replyText = '';
+      let lastErr = null;
+
+      for (const candidateModel of MODELS) {
+        try {
+          const interaction = await withTimeout(
+            ai.interactions.create({
+              model: candidateModel,
+              input: conversationInput,
+              system_instruction: systemInstruction,
+              store: false,
+            }),
+            12000,
+            candidateModel
+          );
+          if (interaction.output_text) {
+            replyText = interaction.output_text;
+            break;
+          }
+        } catch (err) {
+          lastErr = err;
+          const msg = String(err?.message || err || '');
+          const isTransient = /503|429|timeout|high demand|overloaded|unavailable|resource exhausted/i.test(msg);
+          if (!isTransient) throw err;
+          console.warn(`Model ${candidateModel} busy/slow (${msg}), falling back...`);
+        }
+      }
+
+      if (!replyText) {
+        throw lastErr || new Error('AI ไม่สามารถตอบกลับได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง');
+      }
+
+      return res.status(200).json({ text: replyText });
+    }
 
     // Try fast models first with strict per-model timeout to avoid Vercel 504
     let stream = null;
