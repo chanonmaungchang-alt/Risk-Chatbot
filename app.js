@@ -300,10 +300,14 @@
         body: JSON.stringify({
           messages: state.messages.slice(-10),
           riskProfile: state.riskProfile,
+          stream: false,
         }),
       });
 
-      if (!response.ok || !response.body) {
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('ลิงก์นี้ติด Vercel Authentication (Preview URL) — กรุณาใช้ลิงก์หลัก Production (.vercel.app แบบสั้น) ไปใส่ใน LINE OA แทนครับ');
+        }
         let serverMsg = `HTTP ${response.status}`;
         try {
           const errJson = await response.json();
@@ -314,47 +318,13 @@
         throw new Error(serverMsg);
       }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        const events = buffer.split('\n\n');
-        buffer = events.pop() || '';
-
-        for (const ev of events) {
-          const line = ev.trim();
-          if (!line.startsWith('data:')) continue;
-          const payload = line.slice(5).trim();
-          if (payload === '[DONE]') continue;
-          try {
-            const parsed = JSON.parse(payload);
-            if (parsed.text) {
-              fullText += parsed.text;
-              botBubble.innerHTML = renderMarkdown(fullText);
-              scrollToBottom();
-            } else if (parsed.error) {
-              fullText += `\n\n${parsed.error}`;
-              botBubble.innerHTML = renderMarkdown(fullText);
-            }
-          } catch {
-            // ignore malformed partial JSON
-          }
-        }
-      }
-
-      if (!fullText) {
-        fullText = 'ขออภัยครับ ระบบไม่ได้รับข้อความตอบกลับจาก Gemini AI กรุณาลองส่งใหม่อีกครั้งครับ';
-        botBubble.innerHTML = renderMarkdown(fullText);
-      }
+      const data = await response.json();
+      fullText = data?.text || 'ขออภัยครับ ระบบไม่ได้รับข้อความตอบกลับจาก AI กรุณาลองส่งใหม่อีกครั้งครับ';
+      botBubble.innerHTML = renderMarkdown(fullText);
       state.messages.push({ role: 'assistant', content: fullText });
     } catch (err) {
       console.error('Chat error:', err);
-      const errReply = `**ไม่สามารถเชื่อมต่อ Gemini AI ได้ในขณะนี้**\n\nรายละเอียด: \`${err.message}\`\n\nกรุณาตรวจสอบว่า \`GEMINI_API_KEY\` ใน Vercel ถูกต้องและยังมีโควต้าใช้งาน หรือลองส่งข้อความใหม่อีกครั้งครับ`;
+      const errReply = `**ไม่สามารถเชื่อมต่อ AI ได้ในขณะนี้**\n\nรายละเอียด: \`${err.message}\`\n\nกรุณาลองส่งข้อความใหม่อีกครั้งครับ`;
       botBubble.innerHTML = renderMarkdown(errReply);
       state.messages.push({ role: 'assistant', content: errReply });
     } finally {
