@@ -280,8 +280,8 @@
 
     const botBubble = appendMessageBubble('assistant', '', true);
 
-    // If not connected to live Vercel Gemini API, use smart local OIC knowledge engine
-    if (!state.aiConnected) {
+    // Only use offline fallback when opened directly as a local file://
+    if (window.location.protocol === 'file:') {
       await new Promise((r) => setTimeout(r, 450));
       const reply = buildOfflineResponse(trimmed);
       botBubble.innerHTML = renderMarkdown(reply);
